@@ -1,33 +1,238 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
+
+import { useState, useRef, useEffect, useMemo } from "react";
 import Units from "./components/Units";
-import { getWeather } from "./utils/getWeather";
-import { getCity } from "./utils/getWeather";
+import { searchCities } from "./utils/getWeather";
+import {
+  weekForecast,
+  hoursForecast,
+  getLiteralDays,
+  fToCelius,
+  toKmh,
+  toMm,
+  getDate,
+} from "./utils/utilsFunc";
+import { getIcon } from "./utils/weatherIcons";
+import { getCountryName } from "./utils/getWeather";
+import {
+  City,
+  UnitSystem,
+  TodayForecast,
+  week,
+  ForecastResponse,
+} from "./types/types";
 
 const Home = () => {
-  const days = [
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-    "Sunday",
-  ];
+  const [system, setSystem] = useState<UnitSystem>("metric");
+  const [selectedDay, setSelectedDay] = useState<string | "">("");
+  const [isDayOpen, setDayIsOpen] = useState<boolean>(false);
+  const [unitOpen, setUnitOpen] = useState<boolean>(false);
+  const [citySelectedIndex, setCitySelectedIndex] = useState<number>(-1);
 
-  const [selectedDay, setSelectedDay] = useState<string>("Tuesday");
-  const [isOpen, setIsOpen] = useState<boolean>(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
+  const dropUnitRef = useRef<HTMLDivElement | null>(null);
+  const dropCities = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const [query, setQuery] = useState<string>("");
+  const [location, setLocation] = useState<string>("Berlin, Germany");
+  const [date, setDate] = useState<string>("2025");
+  const [cities, setCities] = useState<City[]>([]);
+  const [forecast, setForecast] = useState<ForecastResponse>({});
+
+  const hourWeekD = useMemo(
+    () => getLiteralDays(week.indexOf(selectedDay)),
+    [forecast],
+  );
+
+  const handleSearch = async (value: string) => {
+    setQuery(value);
+
+    if (!value.trim()) {
+      setCities([]);
+      setCitySelectedIndex(-1);
+      return;
+    }
+
+    try {
+      const results = await searchCities(value);
+      setCities(results);
+      setCitySelectedIndex(results.length > 0 ? 0 : -1);
+    } catch (error) {
+      console.error("Failed to search cities:", error);
+      setCities([]);
+      setCitySelectedIndex(-1);
+    }
+  };
+
+  const fetchWeatherData = async (
+    city: string,
+    lon: number | null = null,
+    lat: number | null = null,
+  ) => {
+    try {
+      let resolvedLon = lon;
+      let resolvedLat = lat;
+
+      if (resolvedLon == null || resolvedLat == null) {
+        var resCity = await searchCities(city);
+
+        if (!resCity.length) {
+          console.error("City not found");
+          return;
+        }
+
+        resolvedLon = resCity[0].coord.lon;
+        resolvedLat = resCity[0].coord.lat;
+      }
+
+      const res = await fetch(
+        `/api/weather?lat=${resolvedLat}&lon=${resolvedLon}`,
+      );
+
+      if (!res.ok) {
+        throw new Error(`Weather request failed with status ${res.status}`);
+      }
+
+      const data: ForecastResponse = await res.json();
+      console.log(data);
+      if (data.days?.length) {
+        /*  const dayName = new Date(
+          // @ts-ignore
+          data.days[0].datetimeEpoch * 1000,
+        ).toLocaleDateString("en-US", { weekday: "long" });*/
+        const dayName = new Date(data.days[0].datetime).toLocaleDateString(
+          "en-US",
+          { weekday: "long" },
+        );
+        setSelectedDay(dayName);
+      }
+
+      setForecast(data);
+      setQuery(city);
+      if (data.days && data.days.length > 0) {
+        setDate(getDate(data.days[0].datetime));
+      }
+      // setLocation(`${resCity}`);
+      if (!lon || !lat) {
+        setLocation(
+          `${city.charAt(0).toUpperCase() + city.slice(1)}, ${getCountryName(resCity[0].country)}`,
+        );
+      }
+    } catch (error) {
+      console.error("Failed to fetch weather data:", error);
+    }
+  };
+
+  const weekD = useMemo(() => {
+    let icons: string[] = Array(7).fill("blank");
+    let minTemps: (number | "")[] = Array(7).fill("");
+    let maxTemps: (number | "")[] = Array(7).fill("");
+
+    if (!forecast.days) {
+      return weekForecast(icons, minTemps, maxTemps, 0);
+    }
+
+    icons = [];
+    minTemps = [];
+    maxTemps = [];
+
+    const resDays = forecast.days.slice(0, 7);
+
+    resDays.forEach((day) => {
+      icons.push(day.conditions);
+
+      if (system === "metric") {
+        maxTemps.push(+fToCelius(Number(day.tempmax)));
+        minTemps.push(+fToCelius(Number(day.tempmin)));
+      } else {
+        maxTemps.push(+day.tempmax);
+        minTemps.push(+day.tempmin);
+      }
+    });
+
+    return weekForecast(icons, minTemps, maxTemps, week.indexOf(selectedDay));
+  }, [forecast.days, system]);
+
+  const today: TodayForecast = useMemo(() => {
+    const defaultToday: TodayForecast = {
+      temp: "",
+      feelslike: "",
+      wind: "",
+      humidity: "",
+      precip: "",
+      icon: "blank",
+    };
+
+    if (!forecast.currentConditions) {
+      return defaultToday;
+    }
+
+    const current = forecast.currentConditions;
+
+    return {
+      temp: system === "metric" ? +fToCelius(current.temp) : current.temp,
+      feelslike:
+        system === "metric" ? +fToCelius(current.feelslike) : current.feelslike,
+      wind: system === "metric" ? toKmh(current.windspeed) : current.windspeed,
+      humidity: current.humidity,
+      precip: system === "metric" ? toMm(current.precip) : current.precip,
+      icon: getIcon(current.conditions),
+    };
+  }, [forecast.currentConditions, system]);
+
+  const hourForecast = useMemo(() => {
+    let hicons: string[] = Array(24).fill("blank");
+    let htemps: (number | string)[] = Array(24).fill("");
+
+    if (!forecast.days) {
+      return hoursForecast(hicons, htemps);
+    }
+
+    hicons = [];
+    htemps = [];
+
+    const selected = forecast.days.find((day) => {
+      const dayName = new Date(day.datetime).toLocaleDateString("en-US", {
+        weekday: "long",
+      });
+
+      return dayName === selectedDay;
+    });
+
+    if (!selected) {
+      return [];
+    }
+
+    selected.hours.forEach((hour) => {
+      hicons.push(hour.conditions);
+
+      if (system === "metric") {
+        htemps.push(+fToCelius(hour.temp));
+      } else {
+        htemps.push(hour.temp);
+      }
+    });
+
+    return hoursForecast(hicons, htemps);
+  }, [forecast.days, selectedDay, system]);
 
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false);
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
+
+      if (dropdownRef.current && !dropdownRef.current.contains(target)) {
+        setDayIsOpen(false);
       }
-    }
+
+      if (dropUnitRef.current && !dropUnitRef.current.contains(target)) {
+        setUnitOpen(false);
+      }
+
+      if (dropCities.current && !dropCities.current.contains(target)) {
+        setCities([]);
+      }
+    };
 
     document.addEventListener("mousedown", handleClickOutside);
 
@@ -40,43 +245,133 @@ const Home = () => {
     <>
       <header className="header">
         <div className="header-container">
-          <img className="logo" src={`/assets/images/logo.svg`} />
-          {/* <button className="units-button">Units ▼</button> */}
-          <Units />
+          <img className="logo" src="/assets/images/logo.svg" />
+          <Units
+            unitOpen={unitOpen}
+            setUnitOpen={setUnitOpen}
+            ref={dropUnitRef}
+            system={system}
+            setSystem={setSystem}
+          />
         </div>
       </header>
 
       <main className="main">
-        {/* Search Section */}
         <section className="search-section">
           <h1 className="main-title">How’s the sky looking today?</h1>
 
           <div className="search-box">
-            <input
-              className="search-input"
-              type="text"
-              placeholder="Search for a place..."
-            />
-            <button className="search-button">Search</button>
+            <div className="input-wrapper">
+              <input
+                placeholder="Search for a place.."
+                ref={inputRef}
+                className="search-input"
+                value={query}
+                onChange={(e) => handleSearch(e.target.value)}
+                autoComplete="off"
+                onKeyDown={(e) => {
+                  if (!cities.length) return;
+
+                  if (e.code === "ArrowDown") {
+                    e.preventDefault();
+                    setCitySelectedIndex((prev) =>
+                      prev < cities.length - 1 ? prev + 1 : 0,
+                    );
+                  }
+
+                  if (e.code === "ArrowUp") {
+                    e.preventDefault();
+                    setCitySelectedIndex((prev) =>
+                      prev > 0 ? prev - 1 : cities.length - 1,
+                    );
+                  }
+
+                  if (e.code === "Enter" && citySelectedIndex >= 0) {
+                    e.preventDefault();
+                    const city = cities[citySelectedIndex];
+
+                    setQuery(`${city.name}-${city.country}`);
+                    setLocation(
+                      `${city.name}, ${getCountryName(city.country)}`,
+                    );
+                    setCities([]);
+                    fetchWeatherData(city.name, city.coord.lon, city.coord.lat);
+                  }
+                }}
+              />
+              <img
+                src="/assets/images/icon-search.svg"
+                alt="Search"
+                className="searchIcon"
+              />
+              {cities.length > 0 && (
+                <div className="dropdown-city" ref={dropCities}>
+                  {cities.map((city, index) => (
+                    <div
+                      key={index}
+                      className={`dropdown-item-city ${citySelectedIndex === index ? "active" : ""}`}
+                      onClick={() => {
+                        setQuery(`${city.name}-${city.country}`);
+                        setLocation(
+                          `${city.name}, ${getCountryName(city.country)}`,
+                        );
+
+                        setCities([]);
+                        fetchWeatherData(
+                          city.name,
+                          city.coord.lon,
+                          city.coord.lat,
+                        );
+                        inputRef.current?.focus();
+                      }}
+                    >
+                      {city.name} - {city.country}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <button
+              className="search-button"
+              onClick={() => fetchWeatherData(query)}
+            >
+              Search
+            </button>
           </div>
         </section>
 
         <div className="content-grid">
-          {/* LEFT COLUMN */}
           <div className="left-column">
             <section className="current-weather">
               <div className="weather-main">
-                <h2 className="city-name">Berlin, Germany</h2>
-                <p className="date">Tuesday, Aug 5, 2025</p>
-                <h1 className="temperature">20° ☀</h1>
+                <div className="left-col">
+                  <h2 className="city-name">{location}</h2>
+                  <p className="date">{date}</p>
+                </div>
+
+                <h1 className="temperature">
+                  <img
+                    src={`/assets/images/icon-${today.icon}.webp`}
+                    alt="icon"
+                    style={{ height: "60px" }}
+                  />
+                  {today.temp}°
+                </h1>
               </div>
 
               <div className="weather-details">
                 {[
-                  ["Feels Like", "18°"],
-                  ["Humidity", "46%"],
-                  ["Wind", "14 km/h"],
-                  ["Precipitation", "0 mm"],
+                  ["Feels Like", `${today.feelslike}°`],
+                  ["Humidity", `${today.humidity} %`],
+                  [
+                    "Wind",
+                    `${today.wind} ${system === "metric" ? "km/h" : "mph"}`,
+                  ],
+                  [
+                    "Precipitation",
+                    `${today.precip} ${system === "metric" ? "mm" : "in"}`,
+                  ],
                 ].map(([title, value]) => (
                   <div key={title} className="detail-card">
                     <p className="detail-title">{title}</p>
@@ -90,18 +385,16 @@ const Home = () => {
               <h3 className="section-title">Daily forecast</h3>
 
               <div className="daily-cards">
-                {[
-                  ["Tue", "🌧", "20° / 14°"],
-                  ["Wed", "🌧", "21° / 15°"],
-                  ["Thu", "☀", "24° / 14°"],
-                  ["Fri", "⛅", "25° / 13°"],
-                  ["Sat", "⛈", "21° / 15°"],
-                  ["Sun", "🌧", "25° / 16°"],
-                  ["Mon", "🌫", "24° / 15°"],
-                ].map(([day, icon, temp]) => (
+                {weekD.map(([day, icon, temp]) => (
                   <div key={day} className="daily-card">
                     <p className="day">{day}</p>
-                    <p className="weather-icon">{icon}</p>
+                    <p className="weather-icon">
+                      <img
+                        src={`/assets/images/icon-${icon}.webp`}
+                        alt="icon"
+                        style={{ height: "60px" }}
+                      />
+                    </p>
                     <p className="day-temp">{temp}</p>
                   </div>
                 ))}
@@ -109,39 +402,32 @@ const Home = () => {
             </section>
           </div>
 
-          {/* RIGHT COLUMN */}
           <section className="hourly-forecast">
             <div className="hourly-scroll">
               <div className="hourly-header">
                 <h3 className="section-title">
                   <span>Hourly forecast</span>{" "}
                   <span>
-                    {/* DROPDOWN */}
                     <div className="dropdown-container" ref={dropdownRef}>
                       <button
                         className="dropdown-button"
-                        onClick={() => setIsOpen(!isOpen)}
+                        onClick={() => setDayIsOpen((prev) => !prev)}
                       >
                         {selectedDay}
-                        <span className={`arrow ${isOpen ? "rotate" : ""}`}>
-                          <img
-                            src={`/assets/images/icon-dropdown.svg`}
-                            alt=""
-                          />
+                        <span className={`arrow ${isDayOpen ? "rotate" : ""}`}>
+                          <img src="/assets/images/icon-dropdown.svg" alt="" />
                         </span>
                       </button>
 
-                      {isOpen && (
+                      {isDayOpen && (
                         <div className="dropdown-menu">
-                          {days.map((day) => (
+                          {hourWeekD.map((day) => (
                             <button
                               key={day}
-                              className={`dropdown-item ${
-                                selectedDay === day ? "active" : ""
-                              }`}
+                              className={`dropdown-item ${selectedDay === day ? "active" : ""}`}
                               onClick={() => {
                                 setSelectedDay(day);
-                                setIsOpen(false);
+                                setDayIsOpen(false);
                               }}
                             >
                               {day}
@@ -155,35 +441,16 @@ const Home = () => {
               </div>
 
               <div className="hourly-list">
-                {[
-                  ["0 PM", "☁ 20°"],
-                  ["1 PM", "☁ 20°"],
-                  ["2 PM", "☁ 20°"],
-                  ["3 PM", "☁ 20°"],
-                  ["4 PM", "⛅ 20°"],
-                  ["5 PM", "☀ 20°"],
-                  ["6 PM", "☁ 19°"],
-                  ["7 PM", "🌧 18°"],
-                  ["8 PM", "🌫 18°"],
-                  ["9 PM", "🌧 17°"],
-                  ["10 PM", "☁ 17°"],
-                  ["3 PM", "☁ 20°"],
-                  ["11 PM", "⛅ 20°"],
-                  ["12 PM", "☀ 20°"],
-                  ["13 PM", "☁ 19°"],
-                  ["14 PM", "🌧 18°"],
-                  ["15 PM", "🌫 18°"],
-                  ["16 PM", "🌧 17°"],
-                  ["18 PM", "☁ 17°"],
-                  ["19 PM", "☁ 17°"],
-                  ["20 PM", "☁ 17°"],
-                  ["21 PM", "☁ 17°"],
-                  ["22 PM", "☁ 17°"],
-                  ["23 PM", "☁ 17°"],
-                ].map(([time, temp]) => (
+                {hourForecast.map(([icon, time, temp]) => (
                   <div key={time} className="hour-item">
-                    <p className="hour-time">{time}</p>
-                    <p className="hour-temp">{temp}</p>
+                    <div className="left">
+                      <img
+                        src={`/assets/images/icon-${icon}.webp`}
+                        alt="icon"
+                      />
+                      <span>{time}</span>
+                    </div>
+                    <p className="hour-temp">{temp}°</p>
                   </div>
                 ))}
               </div>
