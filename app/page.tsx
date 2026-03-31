@@ -11,6 +11,8 @@ import {
   toKmh,
   toMm,
   getDate,
+  normalize,
+  toEnglish,
 } from "./utils/utilsFunc";
 import { getIcon } from "./utils/weatherIcons";
 import { getCountryName } from "./utils/getWeather";
@@ -21,7 +23,6 @@ import {
   week,
   ForecastResponse,
 } from "./types/types";
-
 const Home = () => {
   const [system, setSystem] = useState<UnitSystem>("metric");
   const [selectedDay, setSelectedDay] = useState<string | "">("");
@@ -39,52 +40,108 @@ const Home = () => {
   const [date, setDate] = useState<string>("2025");
   const [cities, setCities] = useState<City[]>([]);
   const [forecast, setForecast] = useState<ForecastResponse>({});
-
+  const [loading, setLoading] = useState<boolean>(false); //
+  const [showForcast, setShowForcast] = useState<boolean>(false); //
+  const [hasSearched, setHasSearched] = useState<boolean>(false);
+  const abortRef = useRef<AbortController | null>(null);
+  const requestIdRef = useRef(0);
+  const weatherRequestRef = useRef(0);
   const hourWeekD = useMemo(
     () => getLiteralDays(week.indexOf(selectedDay)),
     [forecast],
   );
-
   const handleSearch = async (value: string) => {
     setQuery(value);
+
+    // 🆔 unique request ID
+    const requestId = ++requestIdRef.current;
+
+    // ❌ cancel previous request
+    if (abortRef.current) {
+      abortRef.current.abort();
+    }
+
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     if (!value.trim()) {
       setCities([]);
       setCitySelectedIndex(-1);
+      setLoading(false);
+      setHasSearched(false);
       return;
     }
 
+    setLoading(true);
+    setShowForcast(false);
+    setHasSearched(true);
+
     try {
-      const results = await searchCities(value);
+      const results = await searchCities(value, controller.signal);
+
+      // 🛑 ignore:
+      // 1. aborted requests
+      // 2. outdated requests
+      if (!results || requestId !== requestIdRef.current) return;
+
       setCities(results);
       setCitySelectedIndex(results.length > 0 ? 0 : -1);
     } catch (error) {
+      if (requestId !== requestIdRef.current) return;
+
       console.error("Failed to search cities:", error);
       setCities([]);
       setCitySelectedIndex(-1);
+    } finally {
+      if (requestId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
   };
-
   const fetchWeatherData = async (
     city: string,
     lon: number | null = null,
     lat: number | null = null,
   ) => {
+    const requestId = ++weatherRequestRef.current;
     try {
       let resolvedLon = lon;
       let resolvedLat = lat;
 
       if (resolvedLon == null || resolvedLat == null) {
-        var resCity = await searchCities(city);
-
-        if (!resCity.length) {
-          console.error("City not found");
+        const resCity = await searchCities(city);
+        console.log(resCity);
+        if (
+          !resCity ||
+          resCity.length === 0 ||
+          requestId !== weatherRequestRef.current
+        ) {
+          console.log("City not found");
+          setHasSearched(true);
           return;
         }
 
-        resolvedLon = resCity[0].coord.lon;
-        resolvedLat = resCity[0].coord.lat;
+        // ✅ EXACT MATCH ONLY
+        const normalizedQuery = normalize(city);
+        const exactCity = resCity.find(
+          (c: City) => normalize(c.name) === normalizedQuery,
+        );
+
+        if (!exactCity || requestId !== weatherRequestRef.current) {
+          console.log("No exact match found");
+          setCities([]);
+
+          setHasSearched(true);
+          return;
+        }
+        setHasSearched(false);
+        resolvedLon = exactCity.lon;
+        resolvedLat = exactCity.lat;
+
+        setLocation(`${exactCity.name}, ${getCountryName(exactCity.country)}`);
       }
+      setHasSearched(false);
+      setShowForcast(true);
 
       const res = await fetch(
         `/api/weather?lat=${resolvedLat}&lon=${resolvedLon}`,
@@ -96,34 +153,22 @@ const Home = () => {
 
       const data: ForecastResponse = await res.json();
       console.log(data);
+      if (requestId !== weatherRequestRef.current) return;
       if (data.days?.length) {
-        /*  const dayName = new Date(
-          // @ts-ignore
-          data.days[0].datetimeEpoch * 1000,
-        ).toLocaleDateString("en-US", { weekday: "long" });*/
         const dayName = new Date(data.days[0].datetime).toLocaleDateString(
           "en-US",
           { weekday: "long" },
         );
         setSelectedDay(dayName);
+        setDate(getDate(data.days[0].datetime));
       }
 
       setForecast(data);
       setQuery(city);
-      if (data.days && data.days.length > 0) {
-        setDate(getDate(data.days[0].datetime));
-      }
-      // setLocation(`${resCity}`);
-      if (!lon || !lat) {
-        setLocation(
-          `${city.charAt(0).toUpperCase() + city.slice(1)}, ${getCountryName(resCity[0].country)}`,
-        );
-      }
     } catch (error) {
       console.error("Failed to fetch weather data:", error);
     }
   };
-
   const weekD = useMemo(() => {
     let icons: string[] = Array(7).fill("blank");
     let minTemps: (number | "")[] = Array(7).fill("");
@@ -295,7 +340,7 @@ const Home = () => {
                       `${city.name}, ${getCountryName(city.country)}`,
                     );
                     setCities([]);
-                    fetchWeatherData(city.name, city.coord.lon, city.coord.lat);
+                    fetchWeatherData(city.name, city.lon, city.lat);
                   }
                 }}
               />
@@ -304,7 +349,18 @@ const Home = () => {
                 alt="Search"
                 className="searchIcon"
               />
-              {cities.length > 0 && (
+              {loading && (
+                <div className="dropdown-city loading">
+                  <img src={"/assets/images/icon-loading.svg"} />
+                  Search in progress..
+                </div>
+              )}
+              {!loading && hasSearched && cities.length === 0 && (
+                <div className="notFound">
+                  <p>No Search results found!</p>
+                </div>
+              )}
+              {!loading && cities.length > 0 && (
                 <div className="dropdown-city" ref={dropCities}>
                   {cities.map((city, index) => (
                     <div
@@ -317,15 +373,11 @@ const Home = () => {
                         );
 
                         setCities([]);
-                        fetchWeatherData(
-                          city.name,
-                          city.coord.lon,
-                          city.coord.lat,
-                        );
+                        fetchWeatherData(city.name, city.lon, city.lat);
                         inputRef.current?.focus();
                       }}
                     >
-                      {city.name} - {city.country}
+                      {city.name} - {city.state}, {city.country}.
                     </div>
                   ))}
                 </div>
@@ -334,129 +386,137 @@ const Home = () => {
 
             <button
               className="search-button"
-              onClick={() => fetchWeatherData(query)}
+              onClick={() => {
+                fetchWeatherData(query.trim());
+              }}
             >
               Search
             </button>
           </div>
         </section>
+        {showForcast && (
+          <div className="content-grid">
+            <div className="left-column">
+              <section className="current-weather">
+                <div className="weather-main">
+                  <div className="left-col">
+                    <h2 className="city-name">{location}</h2>
+                    <p className="date">{date}</p>
+                  </div>
 
-        <div className="content-grid">
-          <div className="left-column">
-            <section className="current-weather">
-              <div className="weather-main">
-                <div className="left-col">
-                  <h2 className="city-name">{location}</h2>
-                  <p className="date">{date}</p>
+                  <h1 className="temperature">
+                    <img
+                      src={`/assets/images/icon-${today.icon}.webp`}
+                      alt="icon"
+                      style={{ height: "60px" }}
+                    />
+                    {today.temp}°
+                  </h1>
                 </div>
 
-                <h1 className="temperature">
-                  <img
-                    src={`/assets/images/icon-${today.icon}.webp`}
-                    alt="icon"
-                    style={{ height: "60px" }}
-                  />
-                  {today.temp}°
-                </h1>
-              </div>
+                <div className="weather-details">
+                  {[
+                    ["Feels Like", `${today.feelslike}°`],
+                    ["Humidity", `${today.humidity} %`],
+                    [
+                      "Wind",
+                      `${today.wind} ${system === "metric" ? "km/h" : "mph"}`,
+                    ],
+                    [
+                      "Precipitation",
+                      `${today.precip} ${system === "metric" ? "mm" : "in"}`,
+                    ],
+                  ].map(([title, value]) => (
+                    <div key={title} className="detail-card">
+                      <p className="detail-title">{title}</p>
+                      <h3 className="detail-value">{value}</h3>
+                    </div>
+                  ))}
+                </div>
+              </section>
 
-              <div className="weather-details">
-                {[
-                  ["Feels Like", `${today.feelslike}°`],
-                  ["Humidity", `${today.humidity} %`],
-                  [
-                    "Wind",
-                    `${today.wind} ${system === "metric" ? "km/h" : "mph"}`,
-                  ],
-                  [
-                    "Precipitation",
-                    `${today.precip} ${system === "metric" ? "mm" : "in"}`,
-                  ],
-                ].map(([title, value]) => (
-                  <div key={title} className="detail-card">
-                    <p className="detail-title">{title}</p>
-                    <h3 className="detail-value">{value}</h3>
-                  </div>
-                ))}
-              </div>
-            </section>
+              <section className="daily-forecast">
+                <h3 className="section-title">Daily forecast</h3>
 
-            <section className="daily-forecast">
-              <h3 className="section-title">Daily forecast</h3>
+                <div className="daily-cards">
+                  {weekD.map(([day, icon, temp]) => (
+                    <div key={day} className="daily-card">
+                      <p className="day">{day}</p>
+                      <p className="weather-icon">
+                        <img
+                          src={`/assets/images/icon-${icon}.webp`}
+                          alt="icon"
+                          style={{ height: "60px" }}
+                        />
+                      </p>
+                      <p className="day-temp">{temp}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </div>
 
-              <div className="daily-cards">
-                {weekD.map(([day, icon, temp]) => (
-                  <div key={day} className="daily-card">
-                    <p className="day">{day}</p>
-                    <p className="weather-icon">
-                      <img
-                        src={`/assets/images/icon-${icon}.webp`}
-                        alt="icon"
-                        style={{ height: "60px" }}
-                      />
-                    </p>
-                    <p className="day-temp">{temp}</p>
-                  </div>
-                ))}
+            <section className="hourly-forecast">
+              <div className="hourly-scroll">
+                <div className="hourly-header">
+                  <h3 className="section-title">
+                    <span>Hourly forecast</span>{" "}
+                    <span>
+                      <div className="dropdown-container" ref={dropdownRef}>
+                        <button
+                          className="dropdown-button"
+                          onClick={() => setDayIsOpen((prev) => !prev)}
+                        >
+                          {selectedDay}
+                          <span
+                            className={`arrow ${isDayOpen ? "rotate" : ""}`}
+                          >
+                            <img
+                              src="/assets/images/icon-dropdown.svg"
+                              alt=""
+                            />
+                          </span>
+                        </button>
+
+                        {isDayOpen && (
+                          <div className="dropdown-menu">
+                            {hourWeekD.map((day) => (
+                              <button
+                                key={day}
+                                className={`dropdown-item ${selectedDay === day ? "active" : ""}`}
+                                onClick={() => {
+                                  setSelectedDay(day);
+                                  setDayIsOpen(false);
+                                }}
+                              >
+                                {day}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </span>
+                  </h3>
+                </div>
+
+                <div className="hourly-list">
+                  {hourForecast.map(([icon, time, temp]) => (
+                    <div key={time} className="hour-item">
+                      <div className="left">
+                        <img
+                          src={`/assets/images/icon-${icon}.webp`}
+                          alt="icon"
+                        />
+                        <span>{time}</span>
+                      </div>
+                      <p className="hour-temp">{temp}°</p>
+                    </div>
+                  ))}
+                </div>
               </div>
             </section>
           </div>
-
-          <section className="hourly-forecast">
-            <div className="hourly-scroll">
-              <div className="hourly-header">
-                <h3 className="section-title">
-                  <span>Hourly forecast</span>{" "}
-                  <span>
-                    <div className="dropdown-container" ref={dropdownRef}>
-                      <button
-                        className="dropdown-button"
-                        onClick={() => setDayIsOpen((prev) => !prev)}
-                      >
-                        {selectedDay}
-                        <span className={`arrow ${isDayOpen ? "rotate" : ""}`}>
-                          <img src="/assets/images/icon-dropdown.svg" alt="" />
-                        </span>
-                      </button>
-
-                      {isDayOpen && (
-                        <div className="dropdown-menu">
-                          {hourWeekD.map((day) => (
-                            <button
-                              key={day}
-                              className={`dropdown-item ${selectedDay === day ? "active" : ""}`}
-                              onClick={() => {
-                                setSelectedDay(day);
-                                setDayIsOpen(false);
-                              }}
-                            >
-                              {day}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </span>
-                </h3>
-              </div>
-
-              <div className="hourly-list">
-                {hourForecast.map(([icon, time, temp]) => (
-                  <div key={time} className="hour-item">
-                    <div className="left">
-                      <img
-                        src={`/assets/images/icon-${icon}.webp`}
-                        alt="icon"
-                      />
-                      <span>{time}</span>
-                    </div>
-                    <p className="hour-temp">{temp}°</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        </div>
+        )}
       </main>
     </>
   );

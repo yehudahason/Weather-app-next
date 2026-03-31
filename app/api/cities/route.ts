@@ -1,32 +1,46 @@
 import cities from "@/public/city.list.json";
 import { NextResponse } from "next/server";
+import { City } from "@/app/types/types";
+import { normalize, toEnglish } from "@/app/utils/utilsFunc";
 
-type City = {
-  id: number;
-  name: string;
-  country: string;
-  coord: {
-    lon: number;
-    lat: number;
-  };
-};
-
-const indexedCities: (City & { searchName: string })[] = (cities as City[]).map(
-  (c) => ({
-    ...c,
-    searchName: c.name.toLowerCase(),
-  }),
-);
+// ✅ normalize dataset too
+const indexedCities: City[] = (cities as City[]).map((c) => ({
+  ...c,
+  search: normalize(c.name),
+}));
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
-  const query = searchParams.get("q")?.toLowerCase() || "";
+  const rawQuery = searchParams.get("q") || "";
 
-  if (!query) return NextResponse.json([]);
+  if (!rawQuery || rawQuery.length < 2) {
+    return NextResponse.json([]);
+  }
 
-  const results = indexedCities
-    .filter((c) => c.searchName.startsWith(query))
-    .slice(0, 10);
+  const query = normalize(rawQuery);
 
-  return NextResponse.json(results);
+  const pool: { city: City; score: number }[] = [];
+
+  for (const c of indexedCities) {
+    const index = c.search.indexOf(query);
+    if (index === -1) continue;
+
+    const score = index === 0 ? 0 : 1;
+
+    pool.push({ city: c, score });
+
+    if (pool.length >= 50) break;
+  }
+
+  pool.sort((a, b) => {
+    if (a.score !== b.score) return a.score - b.score;
+
+    if (a.city.name.length !== b.city.name.length) {
+      return a.city.name.length - b.city.name.length;
+    }
+
+    return a.city.name.localeCompare(b.city.name);
+  });
+
+  return NextResponse.json(pool.slice(0, 13).map((r) => r.city));
 }

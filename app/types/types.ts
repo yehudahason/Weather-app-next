@@ -1,13 +1,10 @@
 export type City = {
-  id: number;
   name: string;
-  state: string;
   country: string;
-  searchName: string;
-  coord: {
-    lon: number;
-    lat: number;
-  };
+  lon: number;
+  lat: number;
+  search: string;
+  state: string;
 };
 
 export type WeatherEntry =
