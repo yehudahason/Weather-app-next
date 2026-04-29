@@ -45,6 +45,10 @@ body {
   background: var(--neutral-900);
   color: #ffffff;
   /* font-family: "DM Sans"; */
+  min-height: 103vh;
+  display: flex;
+  flex-direction: column;
+  overflow-y: scroll;
 }
 
 /* ===== HEADER ===== */
@@ -81,7 +85,8 @@ body {
   max-width: 1216px;
   margin: 16px auto;
   display: grid;
-  place-items: center;
+  justify-content: center;
+  flex: 1;
 }
 
 /* ===== SEARCH ===== */
@@ -105,7 +110,18 @@ body {
   display: flex;
   gap: 8px;
 }
-
+.nf {
+  margin: 100px auto;
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+  color: white;
+  text-align: center;
+  gap: 25px;
+}
+.nf a {
+  color: burlywood;
+}
 .input-wrapper {
   position: relative;
   width: min(520px, 94%);
@@ -429,8 +445,29 @@ body {
 }
 
 /* scrollbar */
+body::-webkit-scrollbar {
+  width: 6px;
+}
+
+body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+body::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 20px;
+}
+
+body::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.35);
+}
+.hourly-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
 .hourly-scroll::-webkit-scrollbar {
-  width: 3px;
+  width: 6px;
 }
 
 .hourly-scroll::-webkit-scrollbar-track {
@@ -616,6 +653,9 @@ body {
   border-radius: 10px;
 
   font: var(--text-7);
+}
+.units-option:hover {
+  cursor: pointer;
 }
 .units-option.active {
   background: rgba(255, 255, 255, 0.08);

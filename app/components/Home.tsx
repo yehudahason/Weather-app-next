@@ -89,6 +89,7 @@ const Home = () => {
       if (!results || requestId !== requestIdRef.current) return;
 
       setCities(results);
+
       setCitySelectedIndex(results.length > 0 ? 0 : -1);
     } catch (error) {
       if (requestId !== requestIdRef.current) return;
@@ -107,6 +108,7 @@ const Home = () => {
     lon: number | null = null,
     lat: number | null = null,
   ) => {
+    setHasSearched(false);
     setLoadingForecast(true);
     const requestId = ++weatherRequestRef.current;
     try {
@@ -260,7 +262,7 @@ const Home = () => {
           ? "-"
           : system === "metric"
             ? +toMm(Number(precip))
-            : +Number(precip).toFixed(2),
+            : +Number(precip).toFixed(3),
       icon: conditions ? getIcon(conditions) : "blank",
     };
   }, [forecast.currentConditions, system]);
@@ -315,11 +317,12 @@ const Home = () => {
 
       if (dropCities.current && !dropCities.current.contains(target)) {
         setCities([]);
+        setHasSearched(false);
       }
     };
 
     document.addEventListener("mousedown", handleClickOutside);
-
+    searchCities("Berlin");
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
@@ -369,6 +372,7 @@ const Home = () => {
                     id="city-search"
                     placeholder="Search for a place.."
                     ref={inputRef}
+                    type="text"
                     className="search-input"
                     value={query}
                     onChange={(e) => handleSearch(e.target.value)}
@@ -400,7 +404,7 @@ const Home = () => {
                         );
                       }
 
-                      if (e.code === "Enter" && citySelectedIndex >= 0) {
+                      if (e.key === "Enter" && citySelectedIndex >= 0) {
                         e.preventDefault();
                         const city = cities[citySelectedIndex];
 

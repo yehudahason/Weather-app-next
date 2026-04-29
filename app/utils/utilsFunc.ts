@@ -5,6 +5,9 @@ import { week } from "../types/types";
 export const shortWeekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export function getDays(today: number): number[] {
+  if (today < 0) {
+    today = 0;
+  }
   let days = [];
   for (let i = 0; i < 7; i++) {
     days.push((today + i) % 7);
@@ -13,6 +16,9 @@ export function getDays(today: number): number[] {
 }
 
 export function getLiteralDays(today: number): string[] {
+  if (today < 0) {
+    today = 0;
+  }
   let days = [];
   for (let i = 0; i < 7; i++) {
     days.push(week[(today + i) % 7]);
@@ -99,7 +105,7 @@ export const toKmh = (mph: number): number => {
 };
 
 export const toMm = (inch: number): number => {
-  return Math.round(inch * 25.4);
+  return +(inch * 25.4).toFixed(1);
 };
 export function normalize(str: string) {
   return str
