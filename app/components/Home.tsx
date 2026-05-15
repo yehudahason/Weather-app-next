@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import Units from "./Units";
 import { searchCities } from "../utils/getWeather";
+import { calcNowHour } from "../utils/getNowHour";
 import {
   weekForecast,
   hoursForecast,
@@ -41,7 +42,7 @@ const Home = () => {
   const [location, setLocation] = useState<string>("Berlin, Germany");
   const [date, setDate] = useState<string>("");
   const [cities, setCities] = useState<City[]>([]);
-  const [forecast, setForecast] = useState<ForecastResponse>({});
+  const [forecast, setForecast] = useState<ForecastResponse>({ tzoffset: 0 });
   const [loading, setLoading] = useState<boolean>(false); //
   const [loadingForecast, setLoadingForecast] = useState<boolean>(false); //
   const [apiError, setApiError] = useState<boolean>(false);
@@ -54,6 +55,7 @@ const Home = () => {
     () => getLiteralDays(week.indexOf(firstDay)),
     [firstDay],
   );
+
   const handleSearch = async (value: string) => {
     setQuery(value);
 
@@ -171,9 +173,11 @@ const Home = () => {
           "en-US",
           { weekday: "long" },
         );
+        let localHour = calcNowHour(+data.tzoffset);
+
         setFirstDay(dayName);
         setSelectedDay(dayName);
-        setDate(getDate(data.days[0].datetime));
+        setDate(`${getDate(data.days[0].datetime)}  ${localHour}:00`);
       }
 
       setForecast(data);
@@ -181,6 +185,7 @@ const Home = () => {
     } catch (error) {
       console.error("Failed to fetch weather data:", error);
       setLoadingForecast(false);
+      setApiError(true);
     }
   };
   const weekD = useMemo(() => {
@@ -232,17 +237,22 @@ const Home = () => {
         (current as Record<string, any>)[key] = "";
       }
     });
-    let { temp, feelslike, windspeed, humidity, precip, conditions } = current;
+    let { windspeed, humidity, precip, conditions, hours } = current;
+
+    let localhour = calcNowHour(+forecast.tzoffset);
+
+    let temp = hours[localhour].temp;
+    let feelslike = hours[localhour].feelslike;
 
     return {
       temp:
-        temp === null || temp === ""
+        temp === null
           ? "-"
           : system === "metric"
             ? +toCelsius(Number(temp))
             : +Number(temp).toFixed(0),
       feelslike:
-        feelslike === null || feelslike === ""
+        feelslike === null
           ? "-"
           : system === "metric"
             ? +toCelsius(Number(feelslike))

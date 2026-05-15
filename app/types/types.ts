@@ -49,6 +49,7 @@ export const week = [
 export type ForecastHour = {
   temp: number;
   conditions: string;
+  feelslike: number;
 };
 
 export type CurrentConditions = {
@@ -69,4 +70,5 @@ export type ForecastDayWithHours = ForecastDay & {
 export type ForecastResponse = {
   currentConditions?: CurrentConditions;
   days?: ForecastDayWithHours[];
+  tzoffset: number | string;
 };
