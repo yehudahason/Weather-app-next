@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import Units from "./Units";
 import { searchCities } from "../utils/getWeather";
-import { calcNowHour } from "../utils/getNowHour";
+import { calcTodayOrBefore } from "../utils/getNowHour";
 import {
   weekForecast,
   hoursForecast,
@@ -13,7 +13,6 @@ import {
   toMm,
   getDate,
   normalize,
-  toEnglish,
 } from "../utils/utilsFunc";
 import { getIcon } from "../utils/weatherIcons";
 import { getCountryName } from "../utils/getWeather";
@@ -119,7 +118,7 @@ const Home = () => {
 
       if (resolvedLon == null || resolvedLat == null) {
         const resCity = await searchCities(city);
-        console.log(resCity);
+        // console.log(resCity);
         if (
           !resCity ||
           resCity.length === 0 ||
@@ -167,13 +166,15 @@ const Home = () => {
       const data: ForecastResponse = await res.json();
       console.log(data);
       if (requestId !== weatherRequestRef.current) return;
+      const { localHour, dayOffset } = calcTodayOrBefore(+data.tzoffset);
       setLoadingForecast(false);
       if (data.days?.length) {
+        data.days = data.days.slice(dayOffset + 1);
+
         const dayName = new Date(data.days[0].datetime).toLocaleDateString(
           "en-US",
           { weekday: "long" },
         );
-        let localHour = calcNowHour(+data.tzoffset);
 
         setFirstDay(dayName);
         setSelectedDay(dayName);
@@ -237,12 +238,12 @@ const Home = () => {
         (current as Record<string, any>)[key] = "";
       }
     });
-    let { windspeed, humidity, precip, conditions, hours } = current;
+    const { windspeed, humidity, precip, conditions, hours } = current;
 
-    let localhour = calcNowHour(+forecast.tzoffset);
+    const { localHour } = calcTodayOrBefore(+forecast.tzoffset);
 
-    let temp = hours[localhour].temp;
-    let feelslike = hours[localhour].feelslike;
+    const temp = hours[localHour].temp;
+    const feelslike = hours[localHour].feelslike;
 
     return {
       temp:
@@ -356,7 +357,7 @@ const Home = () => {
         <>
           <div className="error">
             <h3>Something went wrong.</h3>
-            <p>We Couldn't connect to the Server (API Error).Please try</p>
+            <p>We Could not connect to the Server (API Error).Please try</p>
             <p> again in a few moments</p>
             <button onClick={() => window.location.reload()} type="button">
               <img src="/assets/images/icon-retry.svg" alt="retry" />
@@ -519,8 +520,7 @@ const Home = () => {
                           <h1 className="temperature">
                             <img
                               src={`/assets/images/icon-${today.icon}.webp`}
-                              alt="icon"
-                              style={{ height: "100px" }}
+                              alt={`${today.icon}`}
                             />{" "}
                             {today.temp}°
                           </h1>
@@ -559,7 +559,7 @@ const Home = () => {
                           <p className="weather-icon">
                             <img
                               src={`/assets/images/icon-${icon}.webp`}
-                              alt="icon"
+                              alt={`${icon}`}
                               style={{ height: "60px" }}
                             />
                           </p>
@@ -588,7 +588,7 @@ const Home = () => {
                               >
                                 <img
                                   src="/assets/images/icon-dropdown.svg"
-                                  alt=""
+                                  alt="dropdown"
                                 />
                               </span>
                             </button>
@@ -621,7 +621,7 @@ const Home = () => {
                           <div className="left">
                             <img
                               src={`/assets/images/icon-${icon}.webp`}
-                              alt="icon"
+                              alt={`${icon}`}
                             />
                             <span>{time}</span>
                           </div>
