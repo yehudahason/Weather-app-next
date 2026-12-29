@@ -1,6 +1,6 @@
 # Weather Now
 
-A responsive weather dashboard built with Next.js, React, and TypeScript. Search for a city anywhere in the world to see current weather conditions, daily forecasts, and hourly weather data.
+A responsive weather dashboard built with Next.js, React, and TypeScript. Search for a city anywhere in the world to see current weather conditions, daily forecasts, and hourly weather data. All weather data is provided by the [Visual Crossing Weather API](https://www.visualcrossing.com/).
 
 This project is a solution to the [Frontend Mentor Weather app challenge](https://www.frontendmentor.io/challenges/weather-app-K1FhddVm49).
 
