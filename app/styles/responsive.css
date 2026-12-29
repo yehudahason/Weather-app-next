@@ -1,0 +1,135 @@
+@media (min-width: 25rem) {
+  .temperature {
+    font: var(--text-1);
+  }
+
+  .daily-cards {
+    grid-template-columns: auto auto auto;
+  }
+  .daily-card {
+    width: 6.25rem;
+  }
+  .detail-card {
+    padding: 1.125rem;
+  }
+  .detail-title {
+    font: var(--text-5);
+    opacity: 0.7;
+  }
+
+  .detail-value {
+    font: var(--text-3);
+    font-weight: 600;
+  }
+}
+
+@media (min-width: 44rem) {
+  .search-box {
+    flex-direction: row;
+  }
+  .units-btn {
+    width: 7.435rem;
+    padding: 0.75rem 0.6rem;
+  }
+  .main {
+    margin: 1.5rem auto;
+  }
+  .header {
+    margin: 1.5rem auto;
+  }
+  .notFound {
+    top: 140%;
+    left: auto;
+    right: 40px;
+    font: var(--text-4);
+  }
+  .search-button {
+    width: 7.125rem;
+  }
+
+  .weather-main {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 1.75rem;
+  }
+  .weather-details {
+    grid-template-columns: auto auto auto;
+  }
+  .detail-card {
+    width: 100%;
+  }
+  .daily-cards {
+    grid-template-columns: auto auto auto auto auto;
+  }
+}
+/* ========================= */
+/* TABLET ≥768px */
+/* ========================= */
+@media (min-width: 48rem) {
+  .weather-main {
+    background-image: url("/assets/images/bg-today-large.svg");
+    width: 45rem;
+  }
+  .daily-cards {
+    grid-template-columns: auto auto auto auto auto auto auto;
+  }
+  .daily-card {
+    width: 5.56rem;
+  }
+  .search-input,
+  .input-wrapper {
+    width: 37rem;
+  }
+  .detail-card {
+    min-width: 11rem;
+  }
+  .weather-details {
+    grid-template-columns: auto auto auto;
+  }
+}
+/* ========================= */
+/* DESKTOP ≥1024px */
+/* ========================= */
+@media (min-width: 75.5rem) {
+  .content-grid {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: start;
+    width: 76rem;
+  }
+  .weather-main {
+    width: 50rem;
+  }
+  .left-column {
+    min-width: 0;
+  }
+
+  .daily-cards {
+    overflow: visible;
+  }
+
+  .hourly-forecast {
+    /* position: sticky; */
+    top: 2.5rem;
+    width: 24rem;
+  }
+  .hourly-scroll {
+    width: 24rem;
+  }
+  .daily-cards {
+    grid-template-columns: repeat(7, 1fr);
+  }
+  .daily-card {
+    width: 6.25rem;
+  }
+  .weather-details {
+    grid-template-columns: auto auto auto auto;
+  }
+  .detail-card {
+    width: fit-content;
+  }
+  .search-input,
+  .input-wrapper {
+    width: 32.5rem;
+  }
+}
+

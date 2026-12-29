@@ -1,23 +1,4 @@
 import type { City } from "../types/types";
-const url =
-  "https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/";
-
-export async function getWeather(lat: number, lon: number) {
-  const apiKey = process.env.API_KEY;
-
-  const res = await fetch(`${url}${lat},${lon}?key=${apiKey}`);
-
-  if (!res.ok) {
-    throw new Error("Failed to fetch weather");
-  }
-
-  return res.json();
-}
-
-export function getCountryName(code: string) {
-  const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
-  return regionNames.of(code);
-}
 
 export async function searchCities(query: string, signal?: AbortSignal): Promise<City[] | null> {
   try {
@@ -39,4 +20,9 @@ export async function searchCities(query: string, signal?: AbortSignal): Promise
     console.error("searchCities error:", err);
     throw err;
   }
+}
+
+// The browser only calls the application's API; provider credentials stay in the route.
+export function requestForecast(lat: number, lon: number) {
+  return fetch(`/api/weather?lat=${lat}&lon=${lon}`);
 }

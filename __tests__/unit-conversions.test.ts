@@ -1,4 +1,4 @@
-import { toCelsius, toKmh, toMm } from "../app/utils/utilsFunc";
+import { toCelsius, toKmh, toMm } from "../app/utils/units";
 
 describe("weather unit conversions", () => {
   test.each([

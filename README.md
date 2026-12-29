@@ -88,6 +88,26 @@ npm start
 
 The weather request runs on the server to keep the API key out of the client-side bundle. Upstream forecast requests use a one-hour revalidation interval.
 
+## Architecture
+
+```text
+app/
+├── api/                 # Next.js API routes for cities and weather
+├── components/
+│   ├── Home.tsx         # Dashboard composition and unit state
+│   ├── search/          # City search and suggestion UI
+│   └── forecast/        # Current, daily, hourly, detail, and error views
+├── hooks/
+│   ├── useWeatherSearch.ts   # Search/request state, cancellation, retry, focus
+│   └── useForecastView.ts    # Memoized forecast transformations
+├── services/            # Browser requests to the internal API
+├── styles/              # Global CSS split by responsibility
+├── types/               # Shared city, forecast, and unit types
+└── utils/               # Pure forecast, city, time, icon, and unit helpers
+```
+
+The dashboard coordinates state through its hooks and renders dedicated forecast and search components. The CSS entry point, `app/globals.css`, imports each stylesheet in the original cascade order. API routes keep the upstream weather provider separate from the browser client.
+
 ## Accessibility
 
 - Skip link and semantic page landmarks for efficient navigation.
@@ -129,6 +149,7 @@ The automated suite covers:
 | `accessibility-styles.test.ts` | CSS contrast, focus indicators, and unit-row clickability |
 | `units.test.tsx` | Independent settings, all eight unit combinations, bulk switching, and focus management |
 | `unit-conversions.test.ts` | Temperature, wind speed, and precipitation conversions |
+| `forecast.test.ts` | Forecast transformations, local time, mixed units, and unavailable data |
 
 The API responses are mocked in the interaction tests, so no live API key is needed to run the suite. Automated accessibility checks complement, but do not replace, manual browser and screen-reader testing.
 

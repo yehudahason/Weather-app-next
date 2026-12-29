@@ -1,11 +1,21 @@
 import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+
+// Expand the same local stylesheet imports as the application's CSS entry point,
+// in their declared order, because jsdom does not load imported stylesheet files.
+function readStylesheet(filename: string): string {
+  return readFileSync(filename, "utf8").replace(
+    /@import\s+["'](\.\/[^"']+)["'];/g,
+    (_, path: string) => readStylesheet(resolve(dirname(filename), path)),
+  );
+}
 
 let stylesheet: HTMLStyleElement;
 let rules: CSSStyleRule[];
 
 beforeAll(() => {
   stylesheet = document.createElement("style");
-  stylesheet.textContent = readFileSync("app/globals.css", "utf8");
+  stylesheet.textContent = readStylesheet("app/globals.css");
   document.head.append(stylesheet);
   rules = Array.from(stylesheet.sheet!.cssRules).filter(
     (rule): rule is CSSStyleRule => rule instanceof CSSStyleRule,

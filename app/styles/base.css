@@ -1,0 +1,91 @@
+/* ===== GLOBAL ===== */
+body {
+  --text-1: italic 600 6rem/1 var(--font-dm-sans), sans-serif;
+  --text-1-spacing: -2px;
+
+  --text-2: normal 700 3.25rem/1.2 var(--font-bricolage), sans-serif;
+
+  --text-3: normal 300 2rem/1 var(--font-dm-sans), sans-serif;
+
+  --text-4: normal 700 1.75rem/1.2 var(--font-dm-sans), sans-serif;
+
+  --text-5: normal 500 1.25rem/1.2 var(--font-dm-sans), sans-serif;
+
+  --text-6: normal 500 1.125rem/1.2 var(--font-dm-sans), sans-serif;
+
+  --text-7: normal 500 1rem/1.2 var(--font-dm-sans), sans-serif;
+
+  --text-8: normal 500 0.9rem/1.2 var(--font-dm-sans), sans-serif;
+}
+
+:root {
+  /* Neutral */
+  --neutral-900: #02012c;
+  --neutral-800: #262540;
+  --neutral-700: #302f4a;
+  --neutral-600: #3c3b5e;
+  --neutral-300: #acacb7;
+  --neutral-200: #d4d3d9;
+  --neutral-0: #ffffff;
+
+  /* Orange */
+  --orange-500: #ff820a;
+
+  /* Blue */
+  --blue-500: #4658d9;
+  --blue-700: #2b1b9c;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--neutral-900);
+  color: #ffffff;
+  min-height: 103vh;
+  display: flex;
+  flex-direction: column;
+  overflow-y: scroll;
+  flex: 1;
+}
+
+/* ===== HEADER ===== */
+.header {
+  width: 100%;
+  margin: 1rem 0.5rem 3rem;
+  padding: 0 1rem;
+}
+
+.header-container {
+  max-width: 76rem;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.logo {
+  height: 2rem;
+  width: auto;
+}
+
+.units-button {
+  background: #1e244f;
+  border: none;
+  padding: 0.5rem 0.2rem;
+  border-radius: 8px;
+  color: var(--neutral-0);
+  cursor: pointer;
+}
+
+/* ===== MAIN ===== */
+.main {
+  max-width: 76rem;
+  margin: 1rem auto;
+  display: grid;
+  justify-content: center;
+}
+
