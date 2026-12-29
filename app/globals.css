@@ -1,23 +1,24 @@
-@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Rubik:ital,wght@0,300..900;1,300..900&display=swap");
 /* ===== GLOBAL ===== */
-:root {
-  --text-1: italic 600 6rem/1 "DM Sans";
+body {
+  --text-1: italic 600 6rem/1 var(--font-dm-sans), sans-serif;
   --text-1-spacing: -2px;
 
-  --text-2: normal 700 3.25rem/1.2 "Bricolage Grotesque";
+  --text-2: normal 700 3.25rem/1.2 var(--font-bricolage), sans-serif;
 
-  --text-3: normal 300 2rem/1 "DM Sans";
+  --text-3: normal 300 2rem/1 var(--font-dm-sans), sans-serif;
 
-  --text-4: normal 700 1.75rem/1.2 "DM Sans";
+  --text-4: normal 700 1.75rem/1.2 var(--font-dm-sans), sans-serif;
 
-  --text-5: normal 500 1.25rem/1.2 "DM Sans";
+  --text-5: normal 500 1.25rem/1.2 var(--font-dm-sans), sans-serif;
 
-  --text-6: normal 500 1.125rem/1.2 "DM Sans";
+  --text-6: normal 500 1.125rem/1.2 var(--font-dm-sans), sans-serif;
 
-  --text-7: normal 500 1rem/1.2 "DM Sans";
+  --text-7: normal 500 1rem/1.2 var(--font-dm-sans), sans-serif;
 
-  --text-8: normal 500 0.9rem/1.2 "DM Sans";
+  --text-8: normal 500 0.9rem/1.2 var(--font-dm-sans), sans-serif;
+}
 
+:root {
   /* Neutral */
   --neutral-900: #02012c;
   --neutral-800: #262540;
@@ -44,7 +45,6 @@
 body {
   background: var(--neutral-900);
   color: #ffffff;
-  /* font-family: "DM Sans"; */
   min-height: 103vh;
   display: flex;
   flex-direction: column;
@@ -189,7 +189,8 @@ body {
   margin-top: 0.5rem;
   background: var(--neutral-700);
   border-radius: 10px;
-  overflow: hidden;
+  max-height: min(18rem, 45vh);
+  overflow-y: auto;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
   z-index: 2;
 }
@@ -221,6 +222,8 @@ body {
   cursor: pointer;
 }
 .dropdown-item-city.active {
+  outline: 2px solid var(--neutral-0);
+  outline-offset: -2px;
   background-color: rgba(255, 255, 255, 0.08);
   border-radius: 8px;
 }
@@ -413,10 +416,10 @@ body {
 .day-temp {
   width: 100%;
   font: var(--text-7);
-  white-space: pre;
-  overflow-wrap: break-word;
-
-  /* transform: translateX(-3px); */
+  display: flex;
+  justify-content: space-between;
+  gap: 0.25rem;
+  flex-wrap: wrap;
 }
 
 /* ===== HOURLY ===== */
@@ -553,50 +556,6 @@ body::-webkit-scrollbar-thumb:hover {
   background-color: #4b5563;
 }
 
-.arrow {
-  transition: transform 0.2s ease;
-  font-size: 0.75rem;
-}
-
-.arrow.rotate {
-  transform: rotate(180deg);
-}
-
-.dropdown-menu {
-  position: absolute;
-  top: 110%;
-  right: -1rem;
-  width: fit-content;
-  background-color: #374151;
-  border-radius: 14px;
-  margin-top: 0.5rem;
-  overflow: hidden;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
-  /* z-index: 100; */
-}
-
-.dropdown-item {
-  width: 100%;
-  padding: 0.5rem 1.5rem;
-  background: none;
-  border: none;
-  text-align: left;
-  color: #d1d5db;
-  font: var(--text-7);
-  cursor: pointer;
-  transition: background 0.2s ease;
-}
-
-.dropdown-item:hover {
-  background-color: #4b5563;
-  color: var(--neutral-0);
-}
-
-.dropdown-item.active {
-  background-color: #4b5563;
-  color: var(--neutral-0);
-}
-
 .units {
   position: relative;
 }
@@ -649,6 +608,7 @@ body::-webkit-scrollbar-thumb:hover {
 }
 
 .units-option {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -658,6 +618,16 @@ body::-webkit-scrollbar-thumb:hover {
 
   font: var(--text-7);
 }
+.units-radio {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
 .units-option:hover {
   cursor: pointer;
 }
@@ -836,5 +806,201 @@ body::-webkit-scrollbar-thumb:hover {
   .search-input,
   .input-wrapper {
     width: 32.5rem;
+  }
+}
+
+/* Keyboard focus and visually unchanged native controls */
+:where(button, a, input, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--neutral-0);
+  outline-offset: 3px;
+}
+
+.search-input:focus-visible {
+  outline: 2px solid var(--neutral-0);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 200;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: var(--neutral-0);
+  color: var(--neutral-900);
+  transform: translateY(-150%);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.units-header {
+  display: block;
+  width: 100%;
+  border: 0;
+  text-align: left;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+}
+
+.units-section {
+  min-width: 0;
+  border: 0;
+}
+
+.units-option:has(input:focus-visible) {
+  outline: 2px solid var(--neutral-0);
+  outline-offset: 2px;
+}
+
+.dropdown-container {
+  width: auto;
+  flex-shrink: 0;
+}
+
+.day-select {
+  display: block;
+  appearance: none;
+  padding-right: 1.75rem;
+  background-image: url("/assets/images/icon-dropdown.svg");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+}
+
+.day-select option {
+  background: var(--neutral-700);
+  color: var(--neutral-0);
+}
+
+.hourly-header h2 {
+  font: inherit;
+}
+
+.hourly-scroll:focus-visible {
+  outline-offset: -4px;
+}
+
+.daily-cards,
+.hourly-list {
+  list-style: none;
+}
+
+/* Keep focus and content inside the viewport when zooming or using narrow screens. */
+.header {
+  margin-inline: 0;
+}
+
+.main {
+  width: min(100%, 76rem);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.search-section {
+  padding-inline: 0.5rem;
+}
+
+.notFound {
+  position: static;
+  width: 100%;
+  margin-top: 0.5rem;
+  text-align: left;
+  font: var(--text-7);
+}
+
+.input-wrapper {
+  position: relative;
+}
+
+.searchIcon {
+  top: 1.75rem;
+  pointer-events: none;
+}
+
+.weather-main {
+  max-width: 100%;
+  min-height: 17.875rem;
+  height: auto;
+}
+
+.detail-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.daily-forecast {
+  max-width: 100%;
+}
+
+.daily-card {
+  max-width: 100%;
+  min-width: 0;
+  min-height: 10rem;
+  height: auto;
+}
+
+.hourly-forecast,
+.hourly-scroll {
+  max-width: 100%;
+}
+
+.error {
+  text-align: center;
+  padding-inline: 1rem;
+}
+
+.error h1 {
+  font: var(--text-2);
+}
+
+@media (min-width: 75.5rem) {
+  .content-grid {
+    width: 100%;
+  }
+
+  .daily-forecast {
+    width: 100%;
+  }
+
+  .daily-cards {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .daily-card {
+    width: 100%;
+    padding-inline: 0.25rem;
+  }
+}
+
+@media (forced-colors: active) {
+  :where(button, a, input, select, [tabindex]):focus-visible,
+  .search-input:focus-visible,
+  .units-option:has(input:focus-visible) {
+    outline-color: Highlight;
+  }
+
+  .units-option.active,
+  .dropdown-item-city.active {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+
+  .day-select {
+    appearance: auto;
+    background-image: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .center img,
+  .dropdown-city.loading img {
+    animation: none;
+  }
+
+  .dropdown-button {
+    transition: none;
   }
 }

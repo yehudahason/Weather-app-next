@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   description:
     "Check real-time weather forecasts, temperature, and conditions for any city worldwide.",
 };
-import { dmSans } from "./fonts";
+import { dmSans, bricolage } from "./fonts";
 
 export default function RootLayout({
   children,
@@ -14,7 +14,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={dmSans.className}>{children}</body>
+      <body className={`${dmSans.className} ${dmSans.variable} ${bricolage.variable}`}>{children}</body>
     </html>
   );
 }

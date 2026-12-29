@@ -21,7 +21,6 @@
 }
 
 .attribution a:hover {
-  opacity: 0.8;
   text-decoration: underline;
 }
 
@@ -66,5 +65,18 @@
 
   .separator {
     opacity: 0.5;
+  }
+}
+
+.attribution a:focus-visible {
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .attribution a {
+    transition: none;
+  }
+  .year {
+    animation: none;
   }
 }

@@ -8,7 +8,7 @@ export function getDays(today: number): number[] {
   if (today < 0) {
     today = 0;
   }
-  let days = [];
+  const days = [];
   for (let i = 0; i < 7; i++) {
     days.push((today + i) % 7);
   }
@@ -19,7 +19,7 @@ export function getLiteralDays(today: number): string[] {
   if (today < 0) {
     today = 0;
   }
-  let days = [];
+  const days = [];
   for (let i = 0; i < 7; i++) {
     days.push(week[(today + i) % 7]);
   }
@@ -56,7 +56,7 @@ const hours = [
 export function hoursForecast(icons: string[], temps: (string | number)[]) {
   const hoursArray: HourEntry[] = [];
   hours.forEach((t, i) => {
-    let hour: HourEntry = [getIcon(icons[i]), t, temps[i]];
+    const hour: HourEntry = [getIcon(icons[i]), t, temps[i]];
     hoursArray.push(hour);
   });
   return hoursArray;
@@ -70,10 +70,11 @@ export function weekForecast(
   const days = getDays(today);
   const week: WeatherEntry[] = [];
   for (let i = 0; i < 7; i++) {
-    let day: WeatherEntry = [
+    const day: WeatherEntry = [
       shortWeekDays[days[i]],
       getIcon(icons[i]),
-      `${maxTemps[i]}°     ${minTemps[i]}°`,
+      maxTemps[i] ?? "",
+      minTemps[i] ?? "",
       today,
     ];
     week.push(day);
@@ -89,8 +90,8 @@ export function getDate(date: string): string {
     month: "short",
     day: "numeric",
     year: "numeric",
+    timeZone: "UTC",
   }).format(fdate);
-  console.log(formatted);
   return formatted;
   // Output: Tuesday, Aug 5, 2025
 }

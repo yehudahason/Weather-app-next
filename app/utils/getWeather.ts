@@ -1,4 +1,4 @@
-const GEO = process.env.GEO_KEY;
+import type { City } from "../types/types";
 const url =
   "https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/";
 
@@ -19,9 +19,9 @@ export function getCountryName(code: string) {
   return regionNames.of(code);
 }
 
-export async function searchCities(query: string, signal?: AbortSignal) {
+export async function searchCities(query: string, signal?: AbortSignal): Promise<City[] | null> {
   try {
-    const res = await fetch(`/api/cities?q=${query}`, { signal });
+    const res = await fetch(`/api/cities?q=${encodeURIComponent(query)}`, { signal });
 
     // ✅ handle HTTP errors
     if (!res.ok) {
@@ -30,9 +30,9 @@ export async function searchCities(query: string, signal?: AbortSignal) {
 
     const data = await res.json();
     return data;
-  } catch (err: any) {
+  } catch (err) {
     // ✅ ignore cancelled requests (race condition safe)
-    if (err.name === "AbortError") {
+    if (err instanceof Error && err.name === "AbortError") {
       return null;
     }
 

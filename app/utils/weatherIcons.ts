@@ -14,11 +14,11 @@ export const weatherIconMap = {
   cloudy: ["overcast", "cloudy", "mostly cloudy"],
   sunny: ["clear", "clear-day", "sunny"],
   blank: ["blank"],
-  thunder: ["thunderstorm", "storm", "thundershowers"],
+  storm: ["thunderstorm", "storm", "thundershowers"],
 };
 
 export function getIcon(condition?: string) {
-  if (!condition) return "sunny";
+  if (!condition) return "blank";
 
   const c = condition.toLowerCase();
 

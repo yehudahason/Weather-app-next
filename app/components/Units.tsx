@@ -1,241 +1,109 @@
-import { forwardRef } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Settings } from "lucide-react";
+import type { UnitPreferences } from "../types/types";
 
 interface UnitsProps {
-  system: "metric" | "imperial";
-  setSystem: (system: "metric" | "imperial") => void;
-  unitOpen: boolean;
-  setUnitOpen: (value: boolean) => void;
+  units: UnitPreferences;
+  setUnits: (units: UnitPreferences) => void;
 }
 
-const Units = forwardRef<HTMLDivElement, UnitsProps>(
-  ({ unitOpen, setUnitOpen, system, setSystem }, ref) => {
-    const SYSTEMS = {
-      metric: {
-        label: "Switch to Imperial",
-      },
-      imperial: {
-        label: "Switch to Metric",
-      },
+const groups = [
+  { key: "temperature", name: "Temperature", metric: "Celsius (°C)", imperial: "Fahrenheit (°F)" },
+  { key: "wind", name: "Wind Speed", metric: "km/h", imperial: "mph" },
+  { key: "precipitation", name: "Precipitation", metric: "Millimeters (mm)", imperial: "Inches (in)" },
+] as const;
+
+export default function Units({ units, setUnits }: UnitsProps) {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const allImperial = Object.values(units).every((unit) => unit === "imperial");
+  const nextSystem = allImperial ? "metric" : "imperial";
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     };
+    document.addEventListener("pointerdown", handleOutside);
+    return () => document.removeEventListener("pointerdown", handleOutside);
+  }, [open]);
 
-    const toggle = () => setSystem(system === "metric" ? "imperial" : "metric");
+  return (
+    <div
+      className="units"
+      ref={rootRef}
+      onBlur={(event) => {
+        // A label click can briefly move focus away before its radio is focused.
+        // Outside pointer presses are handled separately.
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+          setOpen(false);
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          event.preventDefault();
+          setOpen(false);
+          triggerRef.current?.focus();
+        }
+      }}
+    >
+      <button
+        ref={triggerRef}
+        className="units-btn"
+        onClick={() => setOpen((previous) => !previous)}
+        aria-expanded={open}
+        aria-controls="units-panel"
+        type="button"
+      >
+        <Settings size={16} aria-hidden="true" />
+        Units
+        <span className="caret" aria-hidden="true">▾</span>
+      </button>
 
-    return (
-      <div className="units" ref={ref}>
-        {/* ✅ Button (ARIA added, no design change) */}
+      <div className="units-panel" id="units-panel" hidden={!open}>
         <button
-          className="units-btn"
-          onClick={() => setUnitOpen(!unitOpen)}
-          aria-expanded={unitOpen}
-          aria-controls="units-menu"
-          aria-haspopup="menu"
+          className="units-header"
           type="button"
+          onClick={() => setUnits({
+            temperature: nextSystem,
+            wind: nextSystem,
+            precipitation: nextSystem,
+          })}
         >
-          <Settings size={16} aria-hidden="true" />
-          Units
-          <span className="caret">▾</span>
+          {allImperial ? "Switch to Metric" : "Switch to Imperial"}
         </button>
-
-        {/* Dropdown */}
-        {unitOpen && (
-          <div className="units-panel" id="units-menu" role="menu">
-            {/* Header (still looks same, now accessible) */}
-            <div
-              className="units-header"
-              role="menuitem"
-              tabIndex={0}
-              onClick={toggle}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  toggle();
-                }
-              }}
-            >
-              {SYSTEMS[system].label}
-            </div>
-
-            {/* Temperature */}
-            <div className="units-section">
-              <div className="units-label">Temperature</div>
-
-              <div
-                role="menuitemradio"
-                aria-checked={system === "metric"}
-                tabIndex={0}
-                className={`units-option ${
-                  system === "metric" ? "active" : ""
-                }`}
-                onClick={() => setSystem("metric")}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setSystem("metric");
-                  }
-                }}
-              >
-                Celsius (°C)
-                {system === "metric" && (
-                  <span>
-                    <img
-                      src="/assets/images/icon-checkmark.svg"
-                      alt="checkmark"
-                    />
-                  </span>
-                )}
-              </div>
-
-              <div
-                role="menuitemradio"
-                aria-checked={system === "imperial"}
-                tabIndex={0}
-                className={`units-option ${
-                  system === "imperial" ? "active" : ""
-                }`}
-                onClick={() => setSystem("imperial")}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setSystem("imperial");
-                  }
-                }}
-              >
-                Fahrenheit (°F)
-                {system === "imperial" && (
-                  <span>
-                    <img
-                      src="/assets/images/icon-checkmark.svg"
-                      alt="checkmark"
-                    />
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="units-divider" />
-
-            {/* Wind */}
-            <div className="units-section">
-              <div className="units-label">Wind Speed</div>
-
-              <div
-                role="menuitemradio"
-                aria-checked={system === "metric"}
-                tabIndex={0}
-                className={`units-option ${
-                  system === "metric" ? "active" : ""
-                }`}
-                onClick={() => setSystem("metric")}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setSystem("metric");
-                  }
-                }}
-              >
-                km/h
-                {system === "metric" && (
-                  <span>
-                    <img
-                      src="/assets/images/icon-checkmark.svg"
-                      alt="checkmark"
-                    />
-                  </span>
-                )}
-              </div>
-
-              <div
-                role="menuitemradio"
-                aria-checked={system === "imperial"}
-                tabIndex={0}
-                className={`units-option ${
-                  system === "imperial" ? "active" : ""
-                }`}
-                onClick={() => setSystem("imperial")}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setSystem("imperial");
-                  }
-                }}
-              >
-                mph
-                {system === "imperial" && (
-                  <span>
-                    <img
-                      src="/assets/images/icon-checkmark.svg"
-                      alt="checkmark"
-                    />
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="units-divider" />
-
-            {/* Precipitation */}
-            <div className="units-section">
-              <div className="units-label">Precipitation</div>
-
-              <div
-                role="menuitemradio"
-                aria-checked={system === "metric"}
-                tabIndex={0}
-                className={`units-option ${
-                  system === "metric" ? "active" : ""
-                }`}
-                onClick={() => setSystem("metric")}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setSystem("metric");
-                  }
-                }}
-              >
-                Millimeters (mm)
-                {system === "metric" && (
-                  <span>
-                    <img
-                      src="/assets/images/icon-checkmark.svg"
-                      alt="checkmark"
-                    />
-                  </span>
-                )}
-              </div>
-
-              <div
-                role="menuitemradio"
-                aria-checked={system === "imperial"}
-                tabIndex={0}
-                className={`units-option ${
-                  system === "imperial" ? "active" : ""
-                }`}
-                onClick={() => setSystem("imperial")}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setSystem("imperial");
-                  }
-                }}
-              >
-                Inches (in)
-                {system === "imperial" && (
-                  <span>
-                    <img
-                      src="/assets/images/icon-checkmark.svg"
-                      alt="checkmark"
-                    />
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
+        <p id="unit-system-help" className="sr-only">
+          Each measurement can be set independently. Use the switch button to change all three units.
+        </p>
+        {groups.map((group, index) => (
+          <Fragment key={group.name}>
+            {index > 0 && <div className="units-divider" aria-hidden="true" />}
+            <fieldset className="units-section" aria-describedby="unit-system-help">
+              <legend className="units-label">{group.name}</legend>
+              {(["metric", "imperial"] as const).map((value) => (
+                <label
+                  key={value}
+                  className={`units-option ${units[group.key] === value ? "active" : ""}`}
+                >
+                  <input
+                    className="units-radio"
+                    type="radio"
+                    name={`units-${group.key}`}
+                    value={value}
+                    checked={units[group.key] === value}
+                    onChange={() => setUnits({ ...units, [group.key]: value })}
+                  />
+                  {group[value]}
+                  {units[group.key] === value && (
+                    <img src="/assets/images/icon-checkmark.svg" alt="" />
+                  )}
+                </label>
+              ))}
+            </fieldset>
+          </Fragment>
+        ))}
       </div>
-    );
-  },
-);
-
-Units.displayName = "Units";
-export default Units;
+    </div>
+  );
+}

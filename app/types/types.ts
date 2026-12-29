@@ -8,13 +8,19 @@ export type City = {
 };
 
 export type WeatherEntry =
-  | [day: string, icon: string, temp: string, today: number]
+  | [day: string, icon: string, high: number | string, low: number | string, today: number]
   | [];
 export type HourEntry =
   | [icon: string, time: string, temp: number | string]
   | [];
 
 export type UnitSystem = "metric" | "imperial";
+
+export type UnitPreferences = {
+  temperature: UnitSystem;
+  wind: UnitSystem;
+  precipitation: UnitSystem;
+};
 
 export type TodayForecast = {
   temp: number | null | "" | "-";
