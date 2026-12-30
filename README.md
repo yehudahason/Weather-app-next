@@ -156,6 +156,3 @@ The API responses are mocked in the interaction tests, so no live API key is nee
 ## Author
 
 Coded by [Yehuda Hason](https://github.com/yehudahason).
-
-- [GitHub](https://github.com/yehudahason)
-- [Frontend Mentor](https://www.frontendmentor.io/profile/yehudahason)
